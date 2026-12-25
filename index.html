@@ -295,57 +295,6 @@
       50% { transform: scale(1.22); }
     }
 
-    /* Secret Easter Egg shown only for special visitor names */
-    #secret-locket {
-      display: none;
-      flex-direction: column;
-      align-items: center;
-      gap: 2px;
-      margin-top: 4px;
-      opacity: 0;
-      transform: translateY(8px);
-      transition: opacity 1.1s ease, transform 1.1s ease;
-      pointer-events: none;
-    }
-
-    #secret-locket.enabled {
-      display: flex;
-    }
-
-    #secret-locket.visible {
-      opacity: 1;
-      transform: translateY(0);
-      pointer-events: auto;
-    }
-
-    .locket-note {
-      font-size: clamp(11.5px, 2.7vw, 13.5px);
-      font-weight: 700;
-      color: #ffe8a3;
-      text-shadow:
-        0 1.5px 0 #181730,
-        0 0 10px rgba(255, 214, 102, 0.55);
-    }
-
-    .locket-link {
-      font-size: clamp(11px, 2.6vw, 13px);
-      font-weight: 600;
-      color: #8ce4ff;
-      text-decoration: underline;
-      text-underline-offset: 3px;
-      text-shadow: 0 1.5px 0 #12142b;
-      padding: 2px 8px;
-      border-radius: 6px;
-      transition: color 0.2s ease, background 0.2s ease;
-    }
-
-    .locket-link:hover,
-    .locket-link:focus-visible {
-      color: #fff3d6;
-      background: rgba(255, 209, 102, 0.16);
-      outline: none;
-    }
-
     @media (max-width: 480px) {
       #card-frame {
         inset: 7px;
@@ -511,11 +460,26 @@
       overflow: hidden;
     }
 
-    #minigame-canvas {
+    #minigame-canvas,
+    #boxing-canvas {
       display: block;
       width: 100%;
       height: 100%;
       image-rendering: pixelated;
+    }
+
+    /* Larger, fuller viewport for the Boxing Minigame */
+    #boxing-modal {
+      padding: 10px;
+    }
+
+    #boxing-modal .minigame-card {
+      width: 100%;
+      max-width: min(96vw, calc(72vh * 4 / 3), 860px);
+    }
+
+    #boxing-modal .minigame-stage {
+      max-height: 72vh;
     }
 
     /* Faint instruction hint that hides once the player moves */
@@ -591,22 +555,103 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 10px 14px;
+      padding: 12px 14px;
       background: #10142c;
       border-top: 2px solid rgba(255, 209, 102, 0.25);
-      gap: 10px;
+      gap: 14px;
     }
 
-    .dpad-row {
+    /* Virtual Joystick for smooth mobile movement */
+    .joystick-wrap {
       display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .joystick-base {
+      position: relative;
+      width: 92px;
+      height: 92px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 50% 45%, rgba(46, 56, 108, 0.92), rgba(20, 24, 52, 0.96));
+      border: 2.5px solid rgba(255, 209, 102, 0.65);
+      box-shadow:
+        inset 0 0 14px rgba(0, 0, 0, 0.55),
+        0 4px 12px rgba(0, 0, 0, 0.45);
+      touch-action: none;
+      cursor: grab;
+      flex-shrink: 0;
+    }
+
+    .joystick-base:active {
+      cursor: grabbing;
+    }
+
+    .joystick-base::before,
+    .joystick-base::after {
+      content: '';
+      position: absolute;
+      background: rgba(255, 209, 102, 0.16);
+      pointer-events: none;
+    }
+
+    .joystick-base::before {
+      left: 50%;
+      top: 12px;
+      bottom: 12px;
+      width: 2px;
+      transform: translateX(-50%);
+    }
+
+    .joystick-base::after {
+      top: 50%;
+      left: 12px;
+      right: 12px;
+      height: 2px;
+      transform: translateY(-50%);
+    }
+
+    .joystick-knob {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 38px;
+      height: 38px;
+      margin-left: -19px;
+      margin-top: -19px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 32%, #ffe899 0%, #f4b942 60%, #c9801c 100%);
+      border: 2px solid #fff8df;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.5);
+      pointer-events: none;
+      transition: transform 0.04s linear;
+    }
+
+    .joystick-tip {
+      font-size: 12px;
+      font-weight: 600;
+      color: rgba(255, 243, 214, 0.78);
+      text-align: left;
+      line-height: 1.4;
+      max-width: 170px;
+    }
+
+    /* Boxing Minigame Mobile/Desktop Controls */
+    .boxing-controls {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 12px;
+      background: #10142c;
+      border-top: 2px solid rgba(255, 209, 102, 0.25);
       gap: 8px;
     }
 
-    .ctrl-btn {
-      min-width: 46px;
-      height: 40px;
-      padding: 0 12px;
-      font-size: 15px;
+    .boxing-btn {
+      flex: 1;
+      height: 44px;
+      padding: 0 8px;
+      font-size: clamp(12.5px, 3.2vw, 14px);
       font-weight: 800;
       font-family: inherit;
       color: #fff3d6;
@@ -617,9 +662,20 @@
       touch-action: manipulation;
     }
 
-    .ctrl-btn:active {
+    .boxing-btn:active {
       background: #364178;
-      transform: translateY(1px);
+      transform: translateY(2px);
+    }
+
+    .boxing-btn-punch {
+      flex: 1.35;
+      background: linear-gradient(180deg, #d63638 0%, #9e1920 100%);
+      border-color: #ffd166;
+      box-shadow: 0 3px 0 #5c0f14;
+    }
+
+    .boxing-btn-punch:active {
+      background: linear-gradient(180deg, #e04648 0%, #b01e26 100%);
     }
   </style>
 </head>
@@ -695,15 +751,6 @@
   <div id="greeting-overlay" aria-live="polite">
     <p id="personal-message"></p>
     <p id="signature-message">from casitunhun with love <span class="heart" aria-hidden="true">♥</span></p>
-    <div id="secret-locket">
-      <span class="locket-note">Kết bạn locket với mình nhé XD !</span>
-      <a
-        class="locket-link"
-        href="https://locket.cam/casitunhun"
-        target="_blank"
-        rel="noopener noreferrer"
-      >https://locket.cam/casitunhun</a>
-    </div>
   </div>
 
   <!-- Feature 1: Thief Arrest Confirmation Dialog -->
@@ -727,7 +774,7 @@
       </div>
       <div class="minigame-stage">
         <canvas id="minigame-canvas"></canvas>
-        <div id="minigame-hint">Di chuyển: Phím mũi tên / WASD hoặc kéo • Click / chạm sân để ném bóng tuyết ❄️</div>
+        <div id="minigame-hint">Di chuyển: Joystick / WASD • Chạm vào sân để ném bóng tuyết ❄️</div>
         <div id="minigame-overlay">
           <div id="minigame-overlay-title"></div>
           <div id="minigame-overlay-sub"></div>
@@ -735,12 +782,40 @@
         </div>
       </div>
       <div class="minigame-controls">
-        <div class="dpad-row">
-          <button id="mg-left" type="button" class="ctrl-btn" aria-label="Sang trái">◀</button>
-          <button id="mg-up" type="button" class="ctrl-btn" aria-label="Lên trên">▲</button>
-          <button id="mg-down" type="button" class="ctrl-btn" aria-label="Xuống dưới">▼</button>
-          <button id="mg-right" type="button" class="ctrl-btn" aria-label="Sang phải">▶</button>
+        <div class="joystick-wrap">
+          <div id="mg-joystick" class="joystick-base" aria-label="Joystick di chuyển nhân vật">
+            <div id="mg-joystick-knob" class="joystick-knob"></div>
+          </div>
+          <div class="joystick-tip">Kéo joystick để di chuyển<br />Chạm sân để ném tuyết ❄️</div>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Feature 4: Christmas Boxing Champion Minigame -->
+  <div id="boxing-modal" class="pixel-modal-backdrop" role="dialog" aria-modal="true" aria-label="Minigame Đấm Bốc Giáng Sinh">
+    <div class="minigame-card">
+      <div class="minigame-header">
+        <span class="minigame-title">🥊 Đấm Bốc Giáng Sinh</span>
+        <span id="bx-round-badge" class="minigame-round-badge">Hiệp 1 / 3</span>
+        <button id="bx-close-btn" type="button" class="minigame-close-btn" aria-label="Đóng minigame đấm bốc">✕</button>
+      </div>
+      <div class="minigame-stage">
+        <canvas id="boxing-canvas"></canvas>
+        <div id="bx-hint" style="position:absolute;left:50%;bottom:10px;transform:translateX(-50%);width:90%;text-align:center;font-size:clamp(11px,2.7vw,13px);font-weight:600;color:rgba(255,246,224,0.78);background:rgba(14,18,42,0.58);padding:5px 10px;border-radius:8px;pointer-events:none;transition:opacity 0.45s ease;">
+          A/D hoặc ◀/▶ để né • S để đỡ • Space / 🥊 để đấm!
+        </div>
+        <div id="bx-overlay" style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px;text-align:center;background:rgba(10,13,32,0.74);opacity:0;visibility:hidden;pointer-events:none;transition:opacity 0.25s ease,visibility 0.25s ease;gap:12px;">
+          <div id="bx-overlay-title" style="font-size:clamp(18px,4.8vw,24px);font-weight:800;color:#ffd166;text-shadow:0 2px 0 #0e1024;"></div>
+          <div id="bx-overlay-sub" style="font-size:clamp(12.5px,3.2vw,14.5px);font-weight:600;color:#fff3d6;max-width:340px;line-height:1.45;"></div>
+          <div id="bx-overlay-actions" style="display:flex;gap:10px;width:100%;max-width:280px;margin-top:4px;"></div>
+        </div>
+      </div>
+      <div class="boxing-controls">
+        <button id="bx-left" type="button" class="boxing-btn">◀ Né</button>
+        <button id="bx-block" type="button" class="boxing-btn">🛡️ Đỡ</button>
+        <button id="bx-punch" type="button" class="boxing-btn boxing-btn-punch">🥊 Đấm</button>
+        <button id="bx-right" type="button" class="boxing-btn">Né ▶</button>
       </div>
     </div>
   </div>
@@ -761,7 +836,6 @@
       const cardFrame = document.getElementById('card-frame');
       const personalMsg = document.getElementById('personal-message');
       const signatureMsg = document.getElementById('signature-message');
-      const secretLocket = document.getElementById('secret-locket');
 
       // Thief dialog & Minigame DOM elements
       const thiefModal = document.getElementById('thief-modal');
@@ -777,10 +851,24 @@
       const mgOverlayTitle = document.getElementById('minigame-overlay-title');
       const mgOverlaySub = document.getElementById('minigame-overlay-sub');
       const mgOverlayActions = document.getElementById('minigame-overlay-actions');
-      const mgLeftBtn = document.getElementById('mg-left');
-      const mgRightBtn = document.getElementById('mg-right');
-      const mgUpBtn = document.getElementById('mg-up');
-      const mgDownBtn = document.getElementById('mg-down');
+      const mgJoystick = document.getElementById('mg-joystick');
+      const mgJoystickKnob = document.getElementById('mg-joystick-knob');
+
+      // Boxing Minigame DOM elements
+      const bxModal = document.getElementById('boxing-modal');
+      const bxCanvas = document.getElementById('boxing-canvas');
+      const bxCtx = bxCanvas.getContext('2d', { alpha: false });
+      const bxRoundBadge = document.getElementById('bx-round-badge');
+      const bxCloseBtn = document.getElementById('bx-close-btn');
+      const bxHint = document.getElementById('bx-hint');
+      const bxOverlay = document.getElementById('bx-overlay');
+      const bxOverlayTitle = document.getElementById('bx-overlay-title');
+      const bxOverlaySub = document.getElementById('bx-overlay-sub');
+      const bxOverlayActions = document.getElementById('bx-overlay-actions');
+      const bxLeftBtn = document.getElementById('bx-left');
+      const bxRightBtn = document.getElementById('bx-right');
+      const bxBlockBtn = document.getElementById('bx-block');
+      const bxPunchBtn = document.getElementById('bx-punch');
 
       // Low-resolution offscreen buffer for authentic crisp pixel art
       const buf = document.createElement('canvas');
@@ -867,34 +955,6 @@
         return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
       }
 
-      function normalizeVietnamese(str) {
-        return str
-          .normalize('NFD')
-          .replace(/[\u0300-\u036f]/g, '')
-          .replace(/đ/g, 'd')
-          .replace(/Đ/g, 'D')
-          .toLowerCase()
-          .replace(/\s+/g, ' ')
-          .trim();
-      }
-
-      function isSpecialVisitor(rawName) {
-        const lower = rawName.toLowerCase().replace(/\s+/g, ' ').trim();
-        const plain = normalizeVietnamese(rawName);
-        const lowerNoDot = lower.replace(/[.!]+$/g, '').trim();
-        const plainNoDot = plain.replace(/[.!]+$/g, '').trim();
-
-        const exactMatches = ['nguyễn hà anh', 'hà anh', 'nha', 'nha.'];
-        const plainMatches = ['nguyen ha anh', 'ha anh', 'nha', 'nha.'];
-
-        return (
-          exactMatches.includes(lower) ||
-          plainMatches.includes(plain) ||
-          (lowerNoDot === 'nha' && /^nha[.!]*$/.test(lower)) ||
-          (plainNoDot === 'nguyen ha anh' && lower.includes('anh'))
-        );
-      }
-
       /* =========================================================
          LAYOUT & TIMELINE STATE
          ========================================================= */
@@ -904,7 +964,6 @@
       const T_BANNER_IN = 6.3;
       const T_GREETING_IN = 7.3;
       const T_SIGNATURE_IN = 8.4;
-      const T_SECRET_IN = 9.2;
 
       let cssW = window.innerWidth;
       let cssH = window.innerHeight;
@@ -924,12 +983,10 @@
       let cardTime = 0;
       let lastTs = 0;
       let visitorName = '';
-      let isSpecial = false;
 
       let bannerShown = false;
       let greetingShown = false;
       let signatureShown = false;
-      let secretShown = false;
       let starBurstDone = false;
 
       // Scene entity arrays
@@ -1060,6 +1117,25 @@
       let fireworkFlashes = [];
       let skyFlash = 0;
       let skyFlashColor = '#fff3d6';
+
+      // Feature 4: Big Gift dropped by Santa's sleigh -> spawns "Nhà vô địch đấm bốc"
+      const bigGift = {
+        state: 'none', // 'none' | 'falling' | 'landed' | 'opened'
+        x: 0,
+        y: 0,
+        vy: 0,
+        targetY: 0,
+        bounceTimer: 0,
+        burstParticles: []
+      };
+
+      const boxer = {
+        active: false,
+        x: 0,
+        y: 0,
+        dir: -1,
+        bobPhase: 0
+      };
 
       /* =========================================================
          COORDINATE CONVERSION HELPERS
@@ -1377,6 +1453,68 @@
         }
       }
 
+      function playBoxingPunchSfx(heavy) {
+        if (!ensureAudio()) return;
+        try {
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = heavy ? 'sawtooth' : 'square';
+          osc.frequency.setValueAtTime(heavy ? 210 : 280, now);
+          osc.frequency.exponentialRampToValueAtTime(55, now + 0.14);
+          gain.gain.setValueAtTime(heavy ? 0.065 : 0.04, now);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.17);
+        } catch (err) {
+          // Safe fallback
+        }
+      }
+
+      function playKoBellSfx() {
+        if (!ensureAudio()) return;
+        try {
+          const now = audioCtx.currentTime;
+          [0, 0.22, 0.44].forEach(function (off) {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(980, now + off);
+            gain.gain.setValueAtTime(0.06, now + off);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + off + 0.35);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + off);
+            osc.stop(now + off + 0.36);
+          });
+        } catch (err) {
+          // Safe fallback
+        }
+      }
+
+      function playToyGunBoomSfx() {
+        if (!ensureAudio()) return;
+        try {
+          const now = audioCtx.currentTime;
+          // Comical "pew-BOOM!" toy gun blast
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(760, now);
+          osc.frequency.exponentialRampToValueAtTime(48, now + 0.45);
+          gain.gain.setValueAtTime(0.085, now);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.5);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.52);
+        } catch (err) {
+          // Safe fallback
+        }
+      }
+
       /* =========================================================
          RESPONSIVE CANVAS & SCENE GENERATION
          ========================================================= */
@@ -1428,32 +1566,43 @@
 
         playerWalker.y = groundY + (isPortrait ? 14 : 11);
         playerWalker.x = clamp(playerWalker.x, 18, vw - 18);
-      }
 
-      function getCabinRect() {
-        const w = 28;
-        const h = 16;
-        const roofH = 11;
-        const idealLeft = Math.round(vw * (vw < 220 ? 0.05 : 0.12));
-        const maxLeft = Math.max(4, treeCenterX - treeMaxRadius - w - 16);
-        const x = clamp(idealLeft, 4, maxLeft);
-        const y = groundY - h - 1;
-        return { x: x, y: y, w: w, h: h, roofH: roofH };
+        if (bigGift.state === 'landed') {
+          bigGift.targetY = groundY + (isPortrait ? 10 : 8);
+          bigGift.y = bigGift.targetY;
+          bigGift.x = clamp(bigGift.x, 22, vw - 22);
+        }
+        if (boxer.active) {
+          boxer.y = groundY + (isPortrait ? 11 : 8);
+          boxer.x = clamp(boxer.x, 22, vw - 22);
+        }
       }
 
       function initStars() {
         stars = [];
-        const count = Math.round(clamp((vw * vh) / 680, 48, 125));
+        const count = Math.round(clamp(vw * 0.24, 28, 85));
+        const starColors = ['#fff8e7', '#ffd985', '#dce6ff', '#ffe5ec'];
         for (let i = 0; i < count; i++) {
           stars.push({
             x: Math.floor(rand(2, vw - 2)),
-            y: Math.floor(rand(2, groundY - 18)),
-            size: Math.random() < 0.16 ? 2 : 1,
-            phase: rand(0, Math.PI * 2),
-            speed: rand(1.1, 3.0),
-            color: Math.random() < 0.35 ? '#fff3d6' : (Math.random() < 0.5 ? '#d8e4ff' : '#ffd8a8')
+            y: Math.floor(rand(2, Math.max(12, groundY * 0.72))),
+            size: Math.random() < 0.14 ? 2 : 1,
+            color: starColors[i % starColors.length],
+            speed: rand(1.4, 3.8),
+            phase: rand(0, Math.PI * 2)
           });
         }
+      }
+
+      function getCabinRect() {
+        const w = 27;
+        const h = 14;
+        const roofH = 9;
+        const maxLeftX = Math.max(4, treeCenterX - treeMaxRadius - w - 6);
+        const preferredX = Math.round(vw * 0.11);
+        const x = clamp(preferredX, 4, maxLeftX);
+        const y = groundY - h + 2;
+        return { x: x, y: y, w: w, h: h, roofH: roofH };
       }
 
       function initSnow() {
@@ -2012,6 +2161,20 @@
           santaSleigh.x += santaSleigh.dir * santaSleigh.speed * dt;
           santaSleigh.y = santaSleigh.baseY + Math.sin(ambientTime * 2.3) * 3.0;
 
+          // Drop the big surprise boxing gift box on Santa's pass over the right lawn!
+          if (bigGift.state === 'none' && !boxer.active) {
+            const dropTargetX = clamp(treeCenterX + treeMaxRadius + 16, 26, vw - 26);
+            if (Math.abs(santaSleigh.x - dropTargetX) < 4) {
+              bigGift.state = 'falling';
+              bigGift.x = dropTargetX;
+              bigGift.y = santaSleigh.y + 4;
+              bigGift.vy = 18;
+              bigGift.targetY = groundY + (vh > vw * 1.1 ? 10 : 8);
+              bigGift.bounceTimer = 0;
+              bigGift.burstParticles = [];
+            }
+          }
+
           if (Math.random() < 0.5 && santaTrail.length < 34) {
             santaTrail.push({
               x: santaSleigh.x - santaSleigh.dir * 16 + rand(-2, 2),
@@ -2469,6 +2632,183 @@
         }
 
         bctx.restore();
+      }
+
+      /* =========================================================
+         FEATURE 4: BIG GIFT FROM SANTA -> "Nhà vô địch đấm bốc"
+         ========================================================= */
+      function openBigGiftBox() {
+        if (bigGift.state !== 'landed') return;
+        bigGift.state = 'opened';
+        playFireworkPopSfx();
+        for (let i = 0; i < 20; i++) {
+          const ang = rand(0, Math.PI * 2);
+          const spd = rand(14, 38);
+          bigGift.burstParticles.push({
+            x: bigGift.x,
+            y: bigGift.y - 5,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 14,
+            life: 1,
+            color: i % 3 === 0 ? '#ffd166' : (i % 3 === 1 ? '#e63946' : '#fff3d6')
+          });
+        }
+        boxer.active = true;
+        boxer.x = bigGift.x;
+        boxer.y = bigGift.y;
+        boxer.dir = boxer.x > treeCenterX ? -1 : 1;
+        boxer.bobPhase = 0;
+      }
+
+      function updateBigGiftAndBoxer(dt) {
+        if (mode !== 'card') return;
+
+        for (let i = bigGift.burstParticles.length - 1; i >= 0; i--) {
+          const p = bigGift.burstParticles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vy += 46 * dt;
+          p.life -= 1.2 * dt;
+          if (p.life <= 0) bigGift.burstParticles.splice(i, 1);
+        }
+
+        if (bigGift.state === 'falling') {
+          bigGift.vy = Math.min(44, bigGift.vy + 22 * dt);
+          bigGift.y += bigGift.vy * dt;
+          if (bigGift.y >= bigGift.targetY) {
+            bigGift.y = bigGift.targetY;
+            bigGift.state = 'landed';
+            playWalkerFallSfx();
+            for (let i = 0; i < 10; i++) {
+              bigGift.burstParticles.push({
+                x: bigGift.x + rand(-5, 5),
+                y: bigGift.y,
+                vx: rand(-16, 16),
+                vy: rand(-18, -5),
+                life: 0.9,
+                color: '#eef3ff'
+              });
+            }
+          }
+        } else if (bigGift.state === 'landed') {
+          bigGift.bounceTimer += dt;
+        }
+
+        if (boxer.active) {
+          boxer.bobPhase += dt * 7.5;
+        }
+      }
+
+      function drawBigGiftAndBoxer() {
+        // Confetti & snow splash particles
+        for (let i = 0; i < bigGift.burstParticles.length; i++) {
+          const p = bigGift.burstParticles[i];
+          bctx.globalAlpha = clamp(p.life, 0, 1);
+          bctx.fillStyle = p.color;
+          bctx.fillRect(Math.round(p.x), Math.round(p.y), 2, 2);
+        }
+        bctx.globalAlpha = 1;
+
+        // Big Gift Box (falling with parachute OR landed & wiggling!)
+        if (bigGift.state === 'falling' || bigGift.state === 'landed') {
+          const gx = Math.round(bigGift.x);
+          const gy = Math.round(bigGift.y);
+          const wiggle = bigGift.state === 'landed' && Math.sin(bigGift.bounceTimer * 5.2) > 0.72 ? -1 : 0;
+
+          // Cute white/red pixel parachute while falling
+          if (bigGift.state === 'falling') {
+            bctx.fillStyle = '#fff3d6';
+            bctx.fillRect(gx - 5, gy - 17, 11, 3);
+            bctx.fillStyle = '#e63946';
+            bctx.fillRect(gx - 3, gy - 18, 7, 2);
+            bctx.fillStyle = 'rgba(255, 243, 214, 0.7)';
+            bctx.fillRect(gx - 4, gy - 14, 1, 5);
+            bctx.fillRect(gx + 4, gy - 14, 1, 5);
+          } else {
+            // Ground shadow
+            bctx.fillStyle = 'rgba(42, 52, 88, 0.38)';
+            bctx.fillRect(gx - 6, gy, 13, 2);
+            // Warm inviting golden sparkle around gift
+            const glow = 0.45 + 0.45 * Math.sin(ambientTime * 4.5);
+            bctx.fillStyle = 'rgba(255, 218, 102, ' + (0.28 * glow).toFixed(2) + ')';
+            bctx.fillRect(gx - 7, gy - 11 + wiggle, 15, 12);
+          }
+
+          // Big festive red & gold gift box (11x9px)
+          bctx.fillStyle = '#c1121f';
+          bctx.fillRect(gx - 5, gy - 9 + wiggle, 11, 9);
+          bctx.fillStyle = '#e63946';
+          bctx.fillRect(gx - 5, gy - 9 + wiggle, 9, 8);
+          // Lid overhang
+          bctx.fillStyle = '#d62828';
+          bctx.fillRect(gx - 6, gy - 10 + wiggle, 13, 2);
+          // Gold ribbons
+          bctx.fillStyle = PALETTE.goldMid;
+          bctx.fillRect(gx - 1, gy - 10 + wiggle, 3, 10);
+          bctx.fillRect(gx - 5, gy - 6 + wiggle, 11, 2);
+          // Big bow on top
+          bctx.fillStyle = PALETTE.goldLight;
+          bctx.fillRect(gx - 3, gy - 12 + wiggle, 2, 2);
+          bctx.fillRect(gx + 2, gy - 12 + wiggle, 2, 2);
+          bctx.fillRect(gx - 1, gy - 11 + wiggle, 3, 1);
+        }
+
+        // Spawned "Nhà vô địch đấm bốc" pixel character!
+        if (boxer.active) {
+          const bx = Math.round(boxer.x);
+          const by = Math.round(boxer.y);
+          const bounce = Math.sin(boxer.bobPhase) > 0.2 ? -1 : 0;
+          const jab = Math.sin(boxer.bobPhase * 0.5) > 0.72 ? 2 : 0;
+
+          bctx.fillStyle = 'rgba(42, 52, 88, 0.38)';
+          bctx.fillRect(bx - 4, by, 8, 2);
+
+          bctx.save();
+          bctx.translate(bx, by);
+          if (boxer.dir < 0) bctx.scale(-1, 1);
+
+          // Boxing boots & athletic shorts
+          bctx.fillStyle = '#1f2336';
+          bctx.fillRect(-3, -1, 2, 1);
+          bctx.fillRect(1, -1, 2, 1);
+          bctx.fillStyle = PALETTE.skin;
+          bctx.fillRect(-3, -3, 2, 2);
+          bctx.fillRect(1, -3, 2, 2);
+          // Red & gold champion shorts + belt
+          bctx.fillStyle = '#c1121f';
+          bctx.fillRect(-3, -6 + bounce, 6, 3);
+          bctx.fillStyle = PALETTE.goldMid;
+          bctx.fillRect(-3, -6 + bounce, 6, 1);
+          bctx.fillStyle = '#fff3b8';
+          bctx.fillRect(-1, -6 + bounce, 2, 1);
+
+          // Muscular upper torso
+          bctx.fillStyle = PALETTE.skin;
+          bctx.fillRect(-3, -10 + bounce, 6, 4);
+          bctx.fillStyle = PALETTE.skinShadow;
+          bctx.fillRect(-2, -8 + bounce, 4, 1);
+
+          // Head + red boxing headband
+          bctx.fillStyle = PALETTE.skin;
+          bctx.fillRect(-2, -14 + bounce, 5, 4);
+          bctx.fillStyle = '#2d1c16';
+          bctx.fillRect(-2, -15 + bounce, 5, 2);
+          bctx.fillStyle = '#e63946';
+          bctx.fillRect(-3, -13 + bounce, 6, 1); // headband
+          // Determined eyes
+          bctx.fillStyle = '#1b1412';
+          bctx.fillRect(0, -12 + bounce, 1, 1);
+          bctx.fillRect(2, -12 + bounce, 1, 1);
+
+          // Oversized red boxing gloves shadow-boxing!
+          bctx.fillStyle = '#d62828';
+          bctx.fillRect(-5, -9 + bounce, 2, 2);
+          bctx.fillRect(3 + jab, -10 + bounce, 3, 2);
+          bctx.fillStyle = '#ff99ac';
+          bctx.fillRect(4 + jab, -10 + bounce, 1, 1);
+
+          bctx.restore();
+        }
       }
 
       /* =========================================================
@@ -4053,6 +4393,18 @@
           );
         }
 
+        // 2.5) Boxing Champion name tag
+        if (boxer.active) {
+          const bBobY = Math.sin(boxer.bobPhase) > 0.2 ? -1.5 : 0;
+          drawSingleNameTag(
+            'Nhà vô địch đấm bốc',
+            bufToCssX(boxer.x),
+            bufToCssY(boxer.y - 19) + bBobY,
+            '#ff595e',
+            '#ffe5ec'
+          );
+        }
+
         // 3) Hatched Easter Egg Pet Speech Bubble
         if (easterEgg.unlocked && easterEgg.state === 'hatched') {
           ctx.save();
@@ -4152,12 +4504,13 @@
           cardTime += dt;
           updateSantaSleigh(dt);
           updateFallenSanta(dt);
+          updateBigGiftAndBoxer(dt);
           updateThief(dt);
           updateWalker(dt);
           updatePlayerWalker(dt);
           updateTreeShakeAndEasterEgg(dt);
 
-          // Progressive reveal of pixel banner, personalized greeting, signature & secret Locket Easter egg
+          // Progressive reveal of pixel banner, personalized greeting & signature
           if (cardTime >= T_BANNER_IN && !bannerShown) {
             bannerShown = true;
           }
@@ -4168,10 +4521,6 @@
           if (cardTime >= T_SIGNATURE_IN && !signatureShown) {
             signatureShown = true;
             signatureMsg.classList.add('visible');
-          }
-          if (isSpecial && cardTime >= T_SECRET_IN && !secretShown) {
-            secretShown = true;
-            secretLocket.classList.add('visible');
           }
         }
 
@@ -4199,6 +4548,7 @@
         if (mode === 'card') {
           drawTreeParticles(dt);
           drawGifts();
+          drawBigGiftAndBoxer();
           drawEasterEggAndPet();
           drawFallenSanta();
           drawWalker();
@@ -4236,6 +4586,7 @@
         W: 320,
         H: 240,
         keys: { left: false, right: false, up: false, down: false },
+        joy: { x: 0, y: 0, active: false, pointerId: null },
         dragTarget: null,
         dragStart: null,
         isDragging: false,
@@ -4311,6 +4662,8 @@
         mg.open = true;
         mg.hasMoved = false;
         mg.keys = { left: false, right: false, up: false, down: false };
+        mg.joy = { x: 0, y: 0, active: false, pointerId: null };
+        mgJoystickKnob.style.transform = 'translate(0px, 0px)';
         mg.dragTarget = null;
         mgHint.classList.remove('hidden');
 
@@ -4399,11 +4752,11 @@
           if (p.life <= 0) mg.particles.splice(i, 1);
         }
 
-        if (mg.player.cd > 0) mg.player.cd -= dt;
-        if (mg.player.hitFlash > 0) mg.player.hitFlash -= dt;
-        if (mg.boss.hitFlash > 0) mg.boss.hitFlash -= dt;
+        if (mg.player.cd > 0) mg.player.cd = Math.max(0, mg.player.cd - dt);
+        if (mg.player.hitFlash > 0) mg.player.hitFlash = Math.max(0, mg.player.hitFlash - dt);
+        if (mg.boss.hitFlash > 0) mg.boss.hitFlash = Math.max(0, mg.boss.hitFlash - dt);
 
-        // Player movement (keyboard OR touch/mouse drag)
+        // Player movement (keyboard OR virtual joystick OR canvas drag)
         if (mg.phase === 'play' || mg.phase === 'kameCharge') {
           let dx = 0;
           let dy = 0;
@@ -4412,11 +4765,16 @@
           if (mg.keys.up) dy -= 1;
           if (mg.keys.down) dy += 1;
 
+          if (mg.joy.active && (Math.abs(mg.joy.x) > 0.08 || Math.abs(mg.joy.y) > 0.08)) {
+            dx = mg.joy.x;
+            dy = mg.joy.y;
+          }
+
           if (dx !== 0 || dy !== 0) {
             markMgMoved();
-            const len = Math.hypot(dx, dy);
-            mg.player.x += (dx / len) * 142 * dt;
-            mg.player.y += (dy / len) * 120 * dt;
+            const len = Math.max(1, Math.hypot(dx, dy));
+            mg.player.x += (dx / len) * 148 * dt;
+            mg.player.y += (dy / len) * 126 * dt;
           } else if (mg.dragTarget && mg.isDragging) {
             const ddx = mg.dragTarget.x - mg.player.x;
             const ddy = mg.dragTarget.y - mg.player.y;
@@ -4753,20 +5111,58 @@
         else if (k === 'arrowdown' || k === 's') mg.keys.down = false;
       });
 
-      function bindHoldBtn(btn, keyName) {
-        const setVal = function (v) {
-          mg.keys[keyName] = v;
-          if (v) markMgMoved();
-        };
-        btn.addEventListener('pointerdown', function (e) { e.preventDefault(); setVal(true); });
-        btn.addEventListener('pointerup', function () { setVal(false); });
-        btn.addEventListener('pointerleave', function () { setVal(false); });
-        btn.addEventListener('pointercancel', function () { setVal(false); });
+      // Smooth Virtual Joystick for mobile & touch play
+      function updateJoystickFromEvent(e) {
+        const rect = mgJoystick.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const maxR = rect.width * 0.34;
+        let dx = e.clientX - cx;
+        let dy = e.clientY - cy;
+        const dist = Math.hypot(dx, dy);
+        if (dist > maxR) {
+          dx = (dx / dist) * maxR;
+          dy = (dy / dist) * maxR;
+        }
+        mg.joy.x = dx / maxR;
+        mg.joy.y = dy / maxR;
+        mgJoystickKnob.style.transform = 'translate(' + dx.toFixed(1) + 'px, ' + dy.toFixed(1) + 'px)';
+        if (dist > 4) markMgMoved();
       }
-      bindHoldBtn(mgLeftBtn, 'left');
-      bindHoldBtn(mgRightBtn, 'right');
-      bindHoldBtn(mgUpBtn, 'up');
-      bindHoldBtn(mgDownBtn, 'down');
+
+      function resetJoystick() {
+        mg.joy.active = false;
+        mg.joy.pointerId = null;
+        mg.joy.x = 0;
+        mg.joy.y = 0;
+        mgJoystickKnob.style.transform = 'translate(0px, 0px)';
+      }
+
+      mgJoystick.addEventListener('pointerdown', function (e) {
+        if (!mg.open) return;
+        e.preventDefault();
+        mg.joy.active = true;
+        mg.joy.pointerId = e.pointerId;
+        if (mgJoystick.setPointerCapture) {
+          try { mgJoystick.setPointerCapture(e.pointerId); } catch (err) {}
+        }
+        updateJoystickFromEvent(e);
+      });
+
+      mgJoystick.addEventListener('pointermove', function (e) {
+        if (!mg.joy.active || e.pointerId !== mg.joy.pointerId) return;
+        e.preventDefault();
+        updateJoystickFromEvent(e);
+      });
+
+      mgJoystick.addEventListener('pointerup', function (e) {
+        if (e.pointerId === mg.joy.pointerId) resetJoystick();
+      });
+
+      mgJoystick.addEventListener('pointercancel', function (e) {
+        if (e.pointerId === mg.joy.pointerId) resetJoystick();
+      });
+
       mgCloseBtn.addEventListener('click', closeSnowballMinigame);
 
       // Click / tap anywhere on minigame canvas to throw snowball; drag to move smoothly
@@ -4798,6 +5194,560 @@
         mg.dragStart = null;
         mg.isDragging = false;
       });
+
+      /* =========================================================
+         FEATURE 4: CHRISTMAS BOXING MINIGAME (3 ROUNDS)
+         Round 1 & 2: Fun boxing match -> huge "K.O!" when winning!
+         Round 3: Champion gets furious, grows huge with blazing aura,
+                  pulls out a toy gun & shoots "BÙM!" -> player loses!
+         ========================================================= */
+      const bx = {
+        open: false,
+        rafId: null,
+        lastTs: 0,
+        round: 1,
+        phase: 'play', // 'play' | 'ko' | 'between' | 'rageGrow' | 'toyGun' | 'gameover'
+        phaseTimer: 0,
+        hasActed: false,
+        W: 320,
+        H: 240,
+        player: {
+          dodge: 0, // -1 left, 0 center, 1 right
+          dodgeTimer: 0,
+          blocking: false,
+          punchTimer: 0,
+          punchSide: 1,
+          hitFlash: 0,
+          hp: 5,
+          maxHp: 5,
+          knockY: 0
+        },
+        champ: {
+          hp: 5,
+          maxHp: 5,
+          state: 'idle', // 'idle' | 'windup' | 'strike' | 'stunned' | 'down'
+          timer: 1.1,
+          attackSide: 1,
+          hitFlash: 0,
+          scale: 1,
+          auraAlpha: 0
+        },
+        boomTimer: 0,
+        particles: []
+      };
+
+      function setBxOverlay(visible, title, sub, buttons) {
+        if (!visible) {
+          bxOverlay.style.opacity = '0';
+          bxOverlay.style.visibility = 'hidden';
+          bxOverlay.style.pointerEvents = 'none';
+          return;
+        }
+        bxOverlayTitle.textContent = title;
+        bxOverlaySub.textContent = sub;
+        bxOverlayActions.innerHTML = '';
+        (buttons || []).forEach(function (cfg) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'pixel-btn ' + (cfg.primary ? 'pixel-btn-yes' : 'pixel-btn-no');
+          b.textContent = cfg.label;
+          b.addEventListener('click', cfg.onClick);
+          bxOverlayActions.appendChild(b);
+        });
+        bxOverlay.style.opacity = '1';
+        bxOverlay.style.visibility = 'visible';
+        bxOverlay.style.pointerEvents = 'auto';
+      }
+
+      function markBxActed() {
+        if (!bx.hasActed) {
+          bx.hasActed = true;
+          bxHint.style.opacity = '0';
+        }
+      }
+
+      function spawnBxSparks(x, y, color, count) {
+        for (let i = 0; i < count; i++) {
+          const ang = rand(0, Math.PI * 2);
+          const spd = rand(28, 110);
+          bx.particles.push({
+            x: x,
+            y: y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            life: 1,
+            color: color
+          });
+        }
+      }
+
+      function startBxRound(roundNum) {
+        bx.round = roundNum;
+        bx.phase = 'play';
+        bx.phaseTimer = 0;
+        bx.particles = [];
+        bx.boomTimer = 0;
+
+        bx.player.dodge = 0;
+        bx.player.dodgeTimer = 0;
+        bx.player.blocking = false;
+        bx.player.punchTimer = 0;
+        bx.player.hitFlash = 0;
+        bx.player.hp = 5;
+        bx.player.maxHp = 5;
+        bx.player.knockY = 0;
+
+        bx.champ.hp = roundNum === 1 ? 5 : 6;
+        bx.champ.maxHp = bx.champ.hp;
+        bx.champ.state = 'idle';
+        bx.champ.timer = roundNum === 1 ? 1.15 : 0.9;
+        bx.champ.hitFlash = 0;
+        bx.champ.scale = 1;
+        bx.champ.auraAlpha = 0;
+
+        bxRoundBadge.textContent = 'Hiệp ' + roundNum + ' / 3';
+        setBxOverlay(false);
+      }
+
+      function openBoxingMinigame() {
+        if (bx.open) return;
+        bx.open = true;
+        bx.hasActed = false;
+        bxHint.style.opacity = '1';
+        bxCanvas.width = bx.W;
+        bxCanvas.height = bx.H;
+        startBxRound(1);
+        bxModal.classList.add('open');
+        bx.lastTs = 0;
+        bx.rafId = window.requestAnimationFrame(bxLoop);
+      }
+
+      function closeBoxingMinigame() {
+        bx.open = false;
+        bxModal.classList.remove('open');
+        if (bx.rafId) {
+          window.cancelAnimationFrame(bx.rafId);
+          bx.rafId = null;
+        }
+      }
+
+      function bxPlayerDodge(dir) {
+        if (!bx.open || bx.phase !== 'play') return;
+        markBxActed();
+        bx.player.dodge = dir;
+        bx.player.dodgeTimer = 0.36;
+      }
+
+      function bxPlayerPunch() {
+        if (!bx.open || bx.phase !== 'play') return;
+        if (bx.player.punchTimer > 0.08) return;
+        markBxActed();
+        bx.player.blocking = false;
+        bx.player.punchTimer = 0.24;
+        bx.player.punchSide *= -1;
+        playBoxingPunchSfx(false);
+
+        // Hit the champion!
+        bx.champ.hp = Math.max(0, bx.champ.hp - 1);
+        bx.champ.hitFlash = 0.22;
+        spawnBxSparks(bx.W / 2 + rand(-10, 10), 82 + rand(-8, 8), '#ffd166', 10);
+
+        if (bx.champ.hp <= 0) {
+          bx.champ.state = 'down';
+          bx.phase = 'ko';
+          bx.phaseTimer = 0;
+          playKoBellSfx();
+          spawnBxSparks(bx.W / 2, 86, '#ff4d6d', 22);
+        }
+      }
+
+      function updateBx(dt) {
+        for (let i = bx.particles.length - 1; i >= 0; i--) {
+          const p = bx.particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vy += 65 * dt;
+          p.life -= 1.6 * dt;
+          if (p.life <= 0) bx.particles.splice(i, 1);
+        }
+
+        if (bx.player.dodgeTimer > 0) {
+          bx.player.dodgeTimer -= dt;
+          if (bx.player.dodgeTimer <= 0) bx.player.dodge = 0;
+        }
+        if (bx.player.punchTimer > 0) bx.player.punchTimer -= dt;
+        if (bx.player.hitFlash > 0) bx.player.hitFlash -= dt;
+        if (bx.champ.hitFlash > 0) bx.champ.hitFlash -= dt;
+
+        if (bx.phase === 'play') {
+          bx.phaseTimer += dt;
+
+          // Round 3: Champion snaps in fury after ~1.1s!
+          if (bx.round === 3 && bx.phaseTimer >= 1.1) {
+            bx.phase = 'rageGrow';
+            bx.phaseTimer = 0;
+            bx.champ.state = 'idle';
+            playWalkerAngrySfx();
+            return;
+          }
+
+          // Champion boxing AI (telegraphed windup -> punch)
+          bx.champ.timer -= dt;
+          if (bx.champ.state === 'idle' && bx.champ.timer <= 0) {
+            bx.champ.state = 'windup';
+            bx.champ.attackSide = Math.random() < 0.5 ? -1 : 1;
+            bx.champ.timer = bx.round === 1 ? 0.62 : 0.48;
+          } else if (bx.champ.state === 'windup' && bx.champ.timer <= 0) {
+            bx.champ.state = 'strike';
+            bx.champ.timer = 0.28;
+            // Check if player dodged or blocked
+            const dodged = bx.player.dodge !== 0;
+            if (!dodged) {
+              if (bx.player.blocking) {
+                playTreeShakeSfx();
+                spawnBxSparks(bx.W / 2, 168, '#8ce4ff', 7);
+              } else {
+                bx.player.hp = Math.max(0, bx.player.hp - 1);
+                bx.player.hitFlash = 0.28;
+                playBoxingPunchSfx(true);
+                spawnBxSparks(bx.W / 2, 172, '#ff4d6d', 12);
+                if (bx.player.hp <= 0) {
+                  bx.phase = 'between';
+                  setBxOverlay(
+                    true,
+                    'Cậu bị hạ gục rồi!',
+                    'Nhà vô địch đấm bốc ra đòn mạnh quá! Bấm Né hoặc Đỡ khi thấy dấu "!" đỏ nhé.',
+                    [
+                      { label: 'Đấu lại Hiệp ' + bx.round, primary: true, onClick: function () { startBxRound(bx.round); } },
+                      { label: 'Quay về thiệp', primary: false, onClick: closeBoxingMinigame }
+                    ]
+                  );
+                }
+              }
+            }
+          } else if (bx.champ.state === 'strike' && bx.champ.timer <= 0) {
+            bx.champ.state = 'idle';
+            bx.champ.timer = bx.round === 1 ? rand(1.05, 1.55) : rand(0.8, 1.25);
+          }
+        } else if (bx.phase === 'ko') {
+          bx.phaseTimer += dt;
+          if (bx.phaseTimer >= 1.55) {
+            bx.phase = 'between';
+            setBxOverlay(
+              true,
+              'K.O! Thắng Hiệp ' + bx.round + '!',
+              'Cú đấm cực đỉnh! Nhà vô địch đang lồm cồm đứng dậy cho Hiệp ' + (bx.round + 1) + '...',
+              [{ label: 'Sang Hiệp ' + (bx.round + 1), primary: true, onClick: function () { startBxRound(bx.round + 1); } }]
+            );
+          }
+        } else if (bx.phase === 'rageGrow') {
+          bx.phaseTimer += dt;
+          const p = clamp(bx.phaseTimer / 1.5, 0, 1);
+          bx.champ.scale = lerp(1, 2.05, easeOutCubic(p));
+          bx.champ.auraAlpha = p;
+          if (Math.random() < dt * 26) {
+            bx.particles.push({
+              x: bx.W / 2 + rand(-42, 42),
+              y: 120 + rand(-20, 14),
+              vx: rand(-14, 14),
+              vy: rand(-95, -45),
+              life: 0.75,
+              color: Math.random() < 0.5 ? '#ffd166' : '#ff4d6d'
+            });
+          }
+          if (bx.phaseTimer >= 1.65) {
+            bx.phase = 'toyGun';
+            bx.phaseTimer = 0;
+            bx.boomTimer = 0;
+            playToyGunBoomSfx();
+            bx.player.hp = 0;
+            bx.player.hitFlash = 0.4;
+            spawnBxSparks(bx.W / 2, 175, '#ffd166', 26);
+            spawnBxSparks(bx.W / 2, 175, '#ff4d6d', 20);
+          }
+        } else if (bx.phase === 'toyGun') {
+          bx.phaseTimer += dt;
+          bx.boomTimer += dt;
+          bx.player.knockY += 92 * dt;
+          if (bx.phaseTimer >= 1.75) {
+            bx.phase = 'gameover';
+            setBxOverlay(
+              true,
+              'BÙM!!! THUA RỒI 😂',
+              'Hiệp 3 nhà vô địch cay cú hóa khổng lồ bật aura rồi rút súng đồ chơi bắn "BÙM!" thẳng vào cậu!',
+              [
+                { label: 'Đấu lại từ Hiệp 1', primary: true, onClick: function () { startBxRound(1); } },
+                { label: 'Quay về thiệp', primary: false, onClick: closeBoxingMinigame }
+              ]
+            );
+          }
+        }
+      }
+
+      function renderBx() {
+        const shake =
+          bx.phase === 'rageGrow' ? 2.2 :
+          (bx.phase === 'toyGun' && bx.boomTimer < 0.55) ? 5 :
+          (bx.player.hitFlash > 0 || bx.champ.hitFlash > 0) ? 2.5 : 0;
+        const sx = shake ? Math.round(rand(-shake, shake)) : 0;
+        const sy = shake ? Math.round(rand(-shake, shake)) : 0;
+
+        bxCtx.save();
+        bxCtx.translate(sx, sy);
+
+        // Cozy Christmas boxing arena background
+        bxCtx.fillStyle = '#181838';
+        bxCtx.fillRect(-8, -8, bx.W + 16, bx.H + 16);
+
+        // Festive top fairy lights
+        bxCtx.fillStyle = '#164d34';
+        bxCtx.fillRect(0, 0, bx.W, 12);
+        const bulbs = ['#ff4d6d', '#ffd166', '#5ce1e6', '#ff8c42'];
+        for (let x = 10; x < bx.W - 6; x += 18) {
+          bxCtx.fillStyle = bulbs[(x >> 1) % bulbs.length];
+          bxCtx.fillRect(x, 8, 4, 4);
+        }
+
+        // Boxing Ring Canvas & Ropes
+        bxCtx.fillStyle = '#263258';
+        bxCtx.fillRect(14, 118, bx.W - 28, 114);
+        bxCtx.fillStyle = '#324273';
+        bxCtx.fillRect(22, 124, bx.W - 44, 102);
+
+        // Corner posts & red/white festive ring ropes
+        bxCtx.fillStyle = '#d62828';
+        bxCtx.fillRect(14, 58, 8, 66);
+        bxCtx.fillRect(bx.W - 22, 58, 8, 66);
+        [72, 90, 108].forEach(function (ry, idx) {
+          bxCtx.fillStyle = idx % 2 === 0 ? '#e63946' : '#fff3d6';
+          bxCtx.fillRect(22, ry, bx.W - 44, 3);
+        });
+
+        // --- DRAW CHAMPION ("Nhà vô địch đấm bốc") ---
+        const cx = bx.W / 2;
+        const cy = bx.champ.state === 'down' ? 128 : 104;
+        bxCtx.save();
+        bxCtx.translate(cx, cy);
+
+        // Blazing Golden-Red Aura in Round 3!
+        if (bx.champ.auraAlpha > 0.02) {
+          const pulse = 0.85 + 0.15 * Math.sin(ambientTime * 22);
+          const aw = Math.round(44 * bx.champ.scale * pulse);
+          const ah = Math.round(52 * bx.champ.scale * pulse);
+          bxCtx.fillStyle = 'rgba(255, 77, 109, ' + (0.28 * bx.champ.auraAlpha).toFixed(2) + ')';
+          bxCtx.fillRect(-aw, -ah, aw * 2, ah + 14);
+          bxCtx.fillStyle = 'rgba(255, 209, 102, ' + (0.36 * bx.champ.auraAlpha).toFixed(2) + ')';
+          bxCtx.fillRect(-Math.round(aw * 0.72), -Math.round(ah * 0.82), Math.round(aw * 1.44), Math.round(ah * 0.82) + 10);
+        }
+
+        bxCtx.scale(bx.champ.scale, bx.champ.scale);
+        if (bx.champ.hitFlash > 0 && Math.floor(bx.champ.hitFlash * 25) % 2 === 0) {
+          bxCtx.globalAlpha = 0.5;
+        }
+
+        if (bx.champ.state === 'down') {
+          // Knocked out flat on the ring!
+          bxCtx.fillStyle = '#c1121f';
+          bxCtx.fillRect(-20, -6, 16, 10);
+          bxCtx.fillStyle = PALETTE.skin;
+          bxCtx.fillRect(-4, -8, 18, 12);
+          bxCtx.fillRect(14, -10, 10, 10);
+          bxCtx.fillStyle = '#e63946';
+          bxCtx.fillRect(14, -10, 10, 3);
+        } else {
+          const bob = Math.sin(ambientTime * 6) * 2;
+          // Shorts & Gold Champion Belt
+          bxCtx.fillStyle = '#c1121f';
+          bxCtx.fillRect(-13, -4 + bob, 26, 14);
+          bxCtx.fillStyle = PALETTE.goldMid;
+          bxCtx.fillRect(-13, -4 + bob, 26, 4);
+          bxCtx.fillStyle = '#fff3b8';
+          bxCtx.fillRect(-4, -4 + bob, 8, 4);
+
+          // Muscular Torso
+          bxCtx.fillStyle = PALETTE.skin;
+          bxCtx.fillRect(-15, -24 + bob, 30, 20);
+          bxCtx.fillStyle = PALETTE.skinShadow;
+          bxCtx.fillRect(-10, -14 + bob, 20, 3);
+
+          // Head & Red Headband
+          bxCtx.fillStyle = PALETTE.skin;
+          bxCtx.fillRect(-9, -39 + bob, 18, 15);
+          bxCtx.fillStyle = '#2d1c16';
+          bxCtx.fillRect(-10, -42 + bob, 20, 5);
+          bxCtx.fillStyle = '#e63946';
+          bxCtx.fillRect(-10, -37 + bob, 20, 3);
+
+          // Eyes & furious expression in Round 3
+          bxCtx.fillStyle = '#1b1412';
+          bxCtx.fillRect(-5, -32 + bob, 3, 3);
+          bxCtx.fillRect(2, -32 + bob, 3, 3);
+          if (bx.phase === 'rageGrow' || bx.phase === 'toyGun') {
+            bxCtx.fillStyle = '#ff2a4b';
+            bxCtx.fillRect(-5, -32 + bob, 2, 2);
+            bxCtx.fillRect(3, -32 + bob, 2, 2);
+            // Anger vein 💢
+            bxCtx.fillStyle = '#ff2a4b';
+            bxCtx.fillRect(11, -44 + bob, 3, 3);
+            bxCtx.fillRect(15, -44 + bob, 3, 3);
+            bxCtx.fillRect(11, -40 + bob, 3, 3);
+            bxCtx.fillRect(15, -40 + bob, 3, 3);
+          }
+
+          // Gloves OR Toy Gun in Round 3!
+          if (bx.phase === 'toyGun') {
+            // Left fist on hip, right hand holding comical colorful Toy Gun!
+            bxCtx.fillStyle = '#d62828';
+            bxCtx.fillRect(-23, -16 + bob, 9, 9);
+            // Toy gun (bright orange/yellow/blue plastic barrel)
+            bxCtx.fillStyle = '#ff9f1c';
+            bxCtx.fillRect(12, -16 + bob, 16, 7);
+            bxCtx.fillStyle = '#2ec4b6';
+            bxCtx.fillRect(12, -10 + bob, 6, 8); // grip
+            bxCtx.fillStyle = '#e71d36';
+            bxCtx.fillRect(26, -17 + bob, 4, 9); // bright red toy nozzle
+          } else {
+            const windX = bx.champ.state === 'windup' ? bx.champ.attackSide * 10 : 0;
+            const strikeY = bx.champ.state === 'strike' ? 22 : 0;
+            bxCtx.fillStyle = '#d62828';
+            bxCtx.fillRect(-24 + (bx.champ.attackSide < 0 ? windX : 0), -18 + bob + (bx.champ.attackSide < 0 ? strikeY : 0), 10, 10);
+            bxCtx.fillRect(14 + (bx.champ.attackSide > 0 ? windX : 0), -18 + bob + (bx.champ.attackSide > 0 ? strikeY : 0), 10, 10);
+            bxCtx.fillStyle = '#ff99ac';
+            bxCtx.fillRect(-22, -16 + bob, 3, 3);
+            bxCtx.fillRect(16, -16 + bob, 3, 3);
+          }
+
+          // Red telegraph "!" right before champion punches
+          if (bx.champ.state === 'windup') {
+            bxCtx.fillStyle = '#ff2a4b';
+            bxCtx.font = '900 18px "Segoe UI", sans-serif';
+            bxCtx.textAlign = 'center';
+            bxCtx.fillText('!', bx.champ.attackSide * 22, -32);
+          }
+        }
+        bxCtx.restore();
+
+        // --- DRAW PLAYER (From behind, punching up!) ---
+        const px = bx.W / 2 + bx.player.dodge * 42;
+        const py = 186 + bx.player.knockY;
+        bxCtx.save();
+        if (bx.player.hitFlash > 0 && Math.floor(bx.player.hitFlash * 25) % 2 === 0) {
+          bxCtx.globalAlpha = 0.45;
+        }
+        // Festive sweater shoulders & beanie head
+        bxCtx.fillStyle = '#d62828';
+        bxCtx.fillRect(px - 16, py - 10, 32, 24);
+        bxCtx.fillStyle = '#2a9d8f';
+        bxCtx.fillRect(px - 16, py - 10, 32, 4); // scarf
+        bxCtx.fillStyle = '#2a9d8f';
+        bxCtx.fillRect(px - 10, py - 24, 20, 14); // beanie
+        bxCtx.fillStyle = '#fff3d6';
+        bxCtx.fillRect(px - 10, py - 13, 20, 3);
+        bxCtx.fillRect(px - 2, py - 28, 5, 4); // pom-pom
+
+        // Player's boxing gloves
+        const blockLift = bx.player.blocking ? -12 : 0;
+        const pThrust = bx.player.punchTimer > 0 ? -42 : 0;
+        const leftY = py - 16 + blockLift + (bx.player.punchSide < 0 ? pThrust : 0);
+        const rightY = py - 16 + blockLift + (bx.player.punchSide > 0 ? pThrust : 0);
+        bxCtx.fillStyle = '#38bdf8';
+        bxCtx.fillRect(px - 24, leftY, 11, 11);
+        bxCtx.fillRect(px + 13, rightY, 11, 11);
+        bxCtx.fillStyle = '#e0f7ff';
+        bxCtx.fillRect(px - 22, leftY + 2, 4, 3);
+        bxCtx.fillRect(px + 15, rightY + 2, 4, 3);
+        bxCtx.restore();
+
+        // Comical "BÙM!" Toy Gun Blast in Round 3!
+        if (bx.phase === 'toyGun') {
+          const blastScale = clamp(bx.boomTimer * 3.5, 0.4, 1.35);
+          bxCtx.save();
+          bxCtx.translate(bx.W / 2, 154);
+          bxCtx.scale(blastScale, blastScale);
+          // Starburst blast shape
+          bxCtx.fillStyle = '#ff2a4b';
+          bxCtx.fillRect(-46, -24, 92, 48);
+          bxCtx.fillStyle = '#ffd166';
+          bxCtx.fillRect(-38, -18, 76, 36);
+          bxCtx.fillStyle = '#ffffff';
+          bxCtx.font = '900 28px "Segoe UI", sans-serif';
+          bxCtx.textAlign = 'center';
+          bxCtx.textBaseline = 'middle';
+          bxCtx.fillText('BÙM!!', 0, 2);
+          bxCtx.restore();
+        }
+
+        // Dramatic "K.O!" Banner when player wins Round 1 or Round 2!
+        if (bx.phase === 'ko') {
+          bxCtx.save();
+          bxCtx.fillStyle = 'rgba(14, 16, 38, 0.72)';
+          bxCtx.fillRect(0, 86, bx.W, 56);
+          bxCtx.font = '900 42px "Segoe UI", sans-serif';
+          bxCtx.textAlign = 'center';
+          bxCtx.textBaseline = 'middle';
+          bxCtx.fillStyle = '#ff2a4b';
+          bxCtx.fillText('K.O!', bx.W / 2 + 3, 117);
+          bxCtx.fillStyle = '#ffd166';
+          bxCtx.fillText('K.O!', bx.W / 2, 114);
+          bxCtx.restore();
+        }
+
+        // Particles
+        for (let i = 0; i < bx.particles.length; i++) {
+          const p = bx.particles[i];
+          bxCtx.globalAlpha = clamp(p.life, 0, 1);
+          bxCtx.fillStyle = p.color;
+          bxCtx.fillRect(Math.round(p.x), Math.round(p.y), 3, 3);
+        }
+        bxCtx.globalAlpha = 1;
+
+        // HUD: Champion & Player HP bars
+        bxCtx.font = '700 10px "Segoe UI", sans-serif';
+        bxCtx.textAlign = 'left';
+        bxCtx.fillStyle = '#fff3d6';
+        bxCtx.fillText('Nhà vô địch: ' + '❤️'.repeat(bx.champ.hp), 10, 24);
+        bxCtx.textAlign = 'right';
+        const pName = (visitorName || 'Bạn').slice(0, 12);
+        bxCtx.fillText(pName + ': ' + '💙'.repeat(bx.player.hp), bx.W - 10, bx.H - 10);
+
+        bxCtx.restore();
+      }
+
+      function bxLoop(ts) {
+        if (!bx.open) return;
+        if (!bx.lastTs) bx.lastTs = ts;
+        const dt = Math.min(0.05, (ts - bx.lastTs) / 1000);
+        bx.lastTs = ts;
+        updateBx(dt);
+        renderBx();
+        bx.rafId = window.requestAnimationFrame(bxLoop);
+      }
+
+      // Boxing Keyboard & Touch Controls
+      window.addEventListener('keydown', function (e) {
+        if (!bx.open) return;
+        const k = e.key.toLowerCase();
+        if (k === 'arrowleft' || k === 'a') bxPlayerDodge(-1);
+        else if (k === 'arrowright' || k === 'd') bxPlayerDodge(1);
+        else if (k === 'arrowdown' || k === 's') { bx.player.blocking = true; markBxActed(); }
+        else if (k === ' ' || k === 'j' || k === 'k') { e.preventDefault(); bxPlayerPunch(); }
+      });
+
+      window.addEventListener('keyup', function (e) {
+        if (!bx.open) return;
+        const k = e.key.toLowerCase();
+        if (k === 'arrowdown' || k === 's') bx.player.blocking = false;
+      });
+
+      bxLeftBtn.addEventListener('pointerdown', function (e) { e.preventDefault(); bxPlayerDodge(-1); });
+      bxRightBtn.addEventListener('pointerdown', function (e) { e.preventDefault(); bxPlayerDodge(1); });
+      bxPunchBtn.addEventListener('pointerdown', function (e) { e.preventDefault(); bxPlayerPunch(); });
+      bxBlockBtn.addEventListener('pointerdown', function (e) { e.preventDefault(); bx.player.blocking = true; markBxActed(); });
+      bxBlockBtn.addEventListener('pointerup', function () { bx.player.blocking = false; });
+      bxBlockBtn.addEventListener('pointerleave', function () { bx.player.blocking = false; });
+      bxBlockBtn.addEventListener('pointercancel', function () { bx.player.blocking = false; });
+      bxCanvas.addEventListener('pointerdown', function () { bxPlayerPunch(); });
+      bxCloseBtn.addEventListener('click', closeBoxingMinigame);
 
       // Thief Modal buttons
       thiefYesBtn.addEventListener('click', startThiefArrest);
@@ -4850,6 +5800,26 @@
         return Math.abs(x - sx) <= 40 && Math.abs(y - sy) <= 34;
       }
 
+      function isPointOnBigGift(clientX, clientY) {
+        if (mode !== 'card' || bigGift.state !== 'landed') return false;
+        const rect = canvas.getBoundingClientRect();
+        const x = clientX - rect.left;
+        const y = clientY - rect.top;
+        const gx = bufToCssX(bigGift.x);
+        const gy = bufToCssY(bigGift.y - 5);
+        return Math.abs(x - gx) <= 34 && Math.abs(y - gy) <= 34;
+      }
+
+      function isPointOnBoxer(clientX, clientY) {
+        if (mode !== 'card' || !boxer.active) return false;
+        const rect = canvas.getBoundingClientRect();
+        const x = clientX - rect.left;
+        const y = clientY - rect.top;
+        const bxPos = bufToCssX(boxer.x);
+        const byPos = bufToCssY(boxer.y - 8);
+        return Math.abs(x - bxPos) <= 36 && Math.abs(y - byPos) <= 44;
+      }
+
       function isPointOnTree(clientX, clientY) {
         if (mode !== 'card' || cardTime < T_FORM_END - 1.5) return false;
         const rect = canvas.getBoundingClientRect();
@@ -4863,10 +5833,14 @@
 
       canvas.addEventListener('pointerdown', function (e) {
         if (mode !== 'card') return;
-        if (thiefModal.classList.contains('open') || mg.open) return;
+        if (thiefModal.classList.contains('open') || mg.open || bx.open) return;
 
         if (isPointOnSanta(e.clientX, e.clientY)) {
           triggerSantaFall();
+        } else if (isPointOnBigGift(e.clientX, e.clientY)) {
+          openBigGiftBox();
+        } else if (isPointOnBoxer(e.clientX, e.clientY)) {
+          openBoxingMinigame();
         } else if (isPointOnPlayerWalker(e.clientX, e.clientY)) {
           openSnowballMinigame();
         } else if (isPointOnWalker(e.clientX, e.clientY)) {
@@ -4879,12 +5853,14 @@
       });
 
       canvas.addEventListener('pointermove', function (e) {
-        if (mode !== 'card' || thiefModal.classList.contains('open') || mg.open) {
+        if (mode !== 'card' || thiefModal.classList.contains('open') || mg.open || bx.open) {
           canvas.style.cursor = 'default';
           return;
         }
         const hover =
           isPointOnSanta(e.clientX, e.clientY) ||
+          isPointOnBigGift(e.clientX, e.clientY) ||
+          isPointOnBoxer(e.clientX, e.clientY) ||
           isPointOnPlayerWalker(e.clientX, e.clientY) ||
           isPointOnWalker(e.clientX, e.clientY) ||
           isPointOnThief(e.clientX, e.clientY) ||
@@ -4906,16 +5882,8 @@
 
         entryError.textContent = '';
         visitorName = raw;
-        isSpecial = isSpecialVisitor(visitorName);
 
         personalMsg.textContent = 'Chúc ' + visitorName + ' một mùa Giáng sinh an lành & ấm áp!';
-
-        if (isSpecial) {
-          secretLocket.classList.add('enabled');
-        } else {
-          secretLocket.classList.remove('enabled');
-          secretLocket.classList.remove('visible');
-        }
 
         // Transition smoothly from entry card to pure Christmas card
         mode = 'card';
@@ -4923,7 +5891,6 @@
         bannerShown = false;
         greetingShown = false;
         signatureShown = false;
-        secretShown = false;
         starBurstDone = false;
 
         personalMsg.classList.remove('visible');
@@ -4937,6 +5904,10 @@
         fallenSanta.state = 'gone';
         fallenSanta.snowSplash = [];
         fallenSanta.steamPuffs = [];
+
+        bigGift.state = 'none';
+        bigGift.burstParticles = [];
+        boxer.active = false;
 
         thief.state = 'initialWait';
         thief.peekAmount = 0;
