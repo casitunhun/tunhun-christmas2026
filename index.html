@@ -677,6 +677,46 @@
     .boxing-btn-punch:active {
       background: linear-gradient(180deg, #e04648 0%, #b01e26 100%);
     }
+
+    /* Giant Yeti Warning Banner */
+    #yeti-warning {
+      position: fixed;
+      top: clamp(14px, 3vh, 26px);
+      left: 50%;
+      transform: translateX(-50%) translateY(-14px);
+      z-index: 30;
+      width: min(92vw, 560px);
+      padding: 10px 16px;
+      text-align: center;
+      font-size: clamp(12px, 3.2vw, 15px);
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      color: #fff6d6;
+      background: linear-gradient(180deg, rgba(196, 24, 34, 0.94) 0%, rgba(132, 14, 24, 0.94) 100%);
+      border: 2.5px solid #ffd166;
+      border-radius: 12px;
+      box-shadow:
+        0 0 0 2px #141226,
+        0 10px 26px rgba(0, 0, 0, 0.55),
+        0 0 22px rgba(255, 77, 109, 0.55);
+      text-shadow: 0 2px 0 #3a0810;
+      pointer-events: none;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.3s ease, transform 0.3s ease, visibility 0.3s ease;
+    }
+
+    #yeti-warning.visible {
+      opacity: 1;
+      visibility: visible;
+      transform: translateX(-50%) translateY(0);
+      animation: yetiAlertPulse 0.75s ease-in-out infinite;
+    }
+
+    @keyframes yetiAlertPulse {
+      0%, 100% { box-shadow: 0 0 0 2px #141226, 0 10px 26px rgba(0, 0, 0, 0.55), 0 0 18px rgba(255, 77, 109, 0.5); }
+      50% { box-shadow: 0 0 0 2px #141226, 0 10px 26px rgba(0, 0, 0, 0.55), 0 0 32px rgba(255, 209, 102, 0.85); }
+    }
   </style>
 </head>
 <body>
@@ -685,6 +725,11 @@
 
   <!-- Subtle warm border frame for Screen 2 -->
   <div id="card-frame" aria-hidden="true"></div>
+
+  <!-- Giant Yeti Alert Banner -->
+  <div id="yeti-warning" role="alert" aria-live="assertive">
+    ⚠️ CẢNH BÁO KHỔNG LỒ YETI XUẤT HIỆN, HÃY NÚP SAU CĂN NHÀ ⚠️
+  </div>
 
   <!-- Screen 1: Warm Visitor Name Entry -->
   <section id="entry-screen" aria-label="Nhập tên người nhận thiệp">
@@ -836,6 +881,7 @@
       const cardFrame = document.getElementById('card-frame');
       const personalMsg = document.getElementById('personal-message');
       const signatureMsg = document.getElementById('signature-message');
+      const yetiWarning = document.getElementById('yeti-warning');
 
       // Thief dialog & Minigame DOM elements
       const thiefModal = document.getElementById('thief-modal');
@@ -1135,6 +1181,32 @@
         y: 0,
         dir: -1,
         bobPhase: 0
+      };
+
+      // Feature 5: Giant Yeti event triggered after losing to the Boxing Champion
+      const yeti = {
+        active: false,
+        phase: 'idle', // 'idle' | 'entering' | 'warning' | 'inhale' | 'blowing' | 'leaving'
+        x: 0,
+        y: 0,
+        targetX: 0,
+        timer: 0,
+        stepPhase: 0,
+        shakeTimer: 0,
+        windStreaks: []
+      };
+
+      // Player hiding behind cabin & wind-blown physics for characters
+      const playerHide = {
+        state: 'outside', // 'outside' | 'running' | 'hidden'
+        savedX: 64,
+        savedY: 140
+      };
+
+      const windState = {
+        walker: { blown: false, vx: 0, vy: 0, rot: 0, offscreen: false, returnTimer: 0 },
+        player: { blown: false, vx: 0, vy: 0, rot: 0, offscreen: false, returnTimer: 0 },
+        boxer: { blown: false, vx: 0, vy: 0, rot: 0, offscreen: false, returnTimer: 0 }
       };
 
       /* =========================================================
@@ -1510,6 +1582,63 @@
           gain.connect(audioCtx.destination);
           osc.start(now);
           osc.stop(now + 0.52);
+        } catch (err) {
+          // Safe fallback
+        }
+      }
+
+      function playYetiRoarSfx() {
+        if (!ensureAudio()) return;
+        try {
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(115, now);
+          osc.frequency.exponentialRampToValueAtTime(52, now + 0.55);
+          gain.gain.setValueAtTime(0.06, now);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.6);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.62);
+        } catch (err) {
+          // Safe fallback
+        }
+      }
+
+      function playYetiWindSfx() {
+        if (!ensureAudio()) return;
+        try {
+          const now = audioCtx.currentTime;
+          const dur = 2.6;
+          const bufferSize = Math.floor(audioCtx.sampleRate * dur);
+          const noiseBuf = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+          const data = noiseBuf.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            data[i] = Math.random() * 2 - 1;
+          }
+          const noise = audioCtx.createBufferSource();
+          noise.buffer = noiseBuf;
+
+          const filter = audioCtx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(360, now);
+          filter.frequency.linearRampToValueAtTime(920, now + 0.8);
+          filter.frequency.linearRampToValueAtTime(420, now + dur);
+          filter.Q.value = 1.6;
+
+          const gain = audioCtx.createGain();
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(0.075, now + 0.25);
+          gain.gain.setValueAtTime(0.07, now + dur - 0.5);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+          noise.connect(filter);
+          filter.connect(gain);
+          gain.connect(audioCtx.destination);
+          noise.start(now);
+          noise.stop(now + dur + 0.05);
         } catch (err) {
           // Safe fallback
         }
@@ -2136,6 +2265,14 @@
         bctx.fillRect(wx - 1, y + h, 9, 3);
         bctx.fillStyle = 'rgba(255, 206, 112, 0.14)';
         bctx.fillRect(dx, y + h, 6, 2);
+
+        // Pulsing safe-zone highlight on the cabin while Giant Yeti warning is active
+        if (yeti.active && (yeti.phase === 'entering' || yeti.phase === 'warning' || yeti.phase === 'inhale') && playerHide.state === 'outside') {
+          const pulse = 0.45 + 0.45 * Math.sin(ambientTime * 9);
+          bctx.strokeStyle = 'rgba(255, 218, 102, ' + pulse.toFixed(2) + ')';
+          bctx.lineWidth = 1;
+          bctx.strokeRect(x - 2.5, y - roofH - 1.5, w + 5, h + roofH + 3);
+        }
       }
 
       /* =========================================================
@@ -2694,7 +2831,7 @@
           bigGift.bounceTimer += dt;
         }
 
-        if (boxer.active) {
+        if (boxer.active && !windState.boxer.blown && !windState.boxer.offscreen) {
           boxer.bobPhase += dt * 7.5;
         }
       }
@@ -2754,17 +2891,22 @@
         }
 
         // Spawned "Nhà vô địch đấm bốc" pixel character!
-        if (boxer.active) {
+        if (boxer.active && !windState.boxer.offscreen) {
           const bx = Math.round(boxer.x);
           const by = Math.round(boxer.y);
           const bounce = Math.sin(boxer.bobPhase) > 0.2 ? -1 : 0;
           const jab = Math.sin(boxer.bobPhase * 0.5) > 0.72 ? 2 : 0;
 
-          bctx.fillStyle = 'rgba(42, 52, 88, 0.38)';
-          bctx.fillRect(bx - 4, by, 8, 2);
+          if (!windState.boxer.blown) {
+            bctx.fillStyle = 'rgba(42, 52, 88, 0.38)';
+            bctx.fillRect(bx - 4, by, 8, 2);
+          }
 
           bctx.save();
           bctx.translate(bx, by);
+          if (windState.boxer.blown) {
+            bctx.rotate(windState.boxer.rot);
+          }
           if (boxer.dir < 0) bctx.scale(-1, 1);
 
           // Boxing boots & athletic shorts
@@ -3542,6 +3684,7 @@
 
       function updateWalker(dt) {
         if (mode !== 'card') return;
+        if (windState.walker.blown || windState.walker.offscreen) return;
 
         // Update fading snow footprints
         for (let i = footprints.length - 1; i >= 0; i--) {
@@ -3653,6 +3796,7 @@
       }
 
       function drawWalker() {
+        if (windState.walker.offscreen) return;
         const wx = Math.round(walker.x);
         const wy = Math.round(walker.y);
 
@@ -3671,15 +3815,20 @@
         }
 
         // Soft shadow on snow under character
-        bctx.fillStyle = 'rgba(42, 52, 88, 0.36)';
-        if (walker.state === 'fallen') {
-          bctx.fillRect(wx - 7, wy, 14, 2);
-        } else {
-          bctx.fillRect(wx - 3, wy, 6, 1);
+        if (!windState.walker.blown) {
+          bctx.fillStyle = 'rgba(42, 52, 88, 0.36)';
+          if (walker.state === 'fallen') {
+            bctx.fillRect(wx - 7, wy, 14, 2);
+          } else {
+            bctx.fillRect(wx - 3, wy, 6, 1);
+          }
         }
 
         bctx.save();
         bctx.translate(wx, wy);
+        if (windState.walker.blown) {
+          bctx.rotate(windState.walker.rot);
+        }
         if (walker.dir < 0) {
           bctx.scale(-1, 1);
         }
@@ -3838,6 +3987,31 @@
          ========================================================= */
       function updatePlayerWalker(dt) {
         if (mode !== 'card') return;
+        if (windState.player.blown || windState.player.offscreen) return;
+
+        // Handle sprinting behind the cabin to hide from Giant Yeti
+        if (playerHide.state === 'running') {
+          const cabin = getCabinRect();
+          const hideX = cabin.x + Math.round(cabin.w * 0.45);
+          const hideY = cabin.y + cabin.h - 1;
+          const dx = hideX - playerWalker.x;
+          const dy = hideY - playerWalker.y;
+          const dist = Math.hypot(dx, dy);
+          playerWalker.dir = dx < 0 ? -1 : 1;
+          playerWalker.stepPhase += dt * 16;
+          if (dist <= 3) {
+            playerWalker.x = hideX;
+            playerWalker.y = hideY;
+            playerHide.state = 'hidden';
+          } else {
+            const step = Math.min(dist, 56 * dt);
+            playerWalker.x += (dx / dist) * step;
+            playerWalker.y += (dy / dist) * step;
+          }
+          return;
+        }
+        if (playerHide.state === 'hidden') return;
+
         const minX = 18;
         const maxX = vw - 18;
 
@@ -3869,17 +4043,23 @@
       }
 
       function drawPlayerWalker() {
+        if (windState.player.offscreen || playerHide.state === 'hidden') return;
         const px = Math.round(playerWalker.x);
         const py = Math.round(playerWalker.y);
         const walkSwing = playerWalker.state === 'walk' ? Math.sin(playerWalker.stepPhase) : 0;
         const bob = (playerWalker.state === 'walk' && Math.abs(walkSwing) > 0.6) ? -1 : 0;
 
         // Soft snow shadow
-        bctx.fillStyle = 'rgba(42, 52, 88, 0.36)';
-        bctx.fillRect(px - 3, py, 6, 1);
+        if (!windState.player.blown) {
+          bctx.fillStyle = 'rgba(42, 52, 88, 0.36)';
+          bctx.fillRect(px - 3, py, 6, 1);
+        }
 
         bctx.save();
         bctx.translate(px, py);
+        if (windState.player.blown) {
+          bctx.rotate(windState.player.rot);
+        }
         if (playerWalker.dir < 0) bctx.scale(-1, 1);
 
         // Dark winter pants & boots
@@ -3932,6 +4112,300 @@
         bctx.fillRect(2, -9 + bob, 1, 1);
 
         bctx.restore();
+      }
+
+      /* =========================================================
+         FEATURE 5: GIANT YETI EVENT (SPAWNS AFTER LOSING TO BOXER)
+         ========================================================= */
+      function spawnGiantYeti() {
+        if (yeti.active) return;
+        yeti.active = true;
+        yeti.phase = 'entering';
+        yeti.timer = 0;
+        yeti.stepPhase = 0;
+        yeti.x = vw + 26;
+        yeti.targetX = Math.max(treeCenterX + 26, vw - 26);
+        yeti.y = groundY + (vh > vw * 1.1 ? 12 : 10);
+        yeti.shakeTimer = 0.5;
+        yeti.windStreaks = [];
+
+        playerHide.state = 'outside';
+        playerHide.savedX = playerWalker.x;
+        playerHide.savedY = playerWalker.y;
+
+        ['walker', 'player', 'boxer'].forEach(function (k) {
+          windState[k].blown = false;
+          windState[k].offscreen = false;
+          windState[k].rot = 0;
+          windState[k].returnTimer = 0;
+        });
+
+        yetiWarning.classList.add('visible');
+        playYetiRoarSfx();
+      }
+
+      function startPlayerHideBehindCabin() {
+        if (!yeti.active || playerHide.state !== 'outside') return;
+        if (yeti.phase !== 'entering' && yeti.phase !== 'warning' && yeti.phase !== 'inhale') return;
+        playerHide.savedX = playerWalker.x;
+        playerHide.savedY = playerWalker.y;
+        playerHide.state = 'running';
+        playTreeShakeSfx();
+      }
+
+      function launchWindVictim(key, entity) {
+        const ws = windState[key];
+        if (ws.blown || ws.offscreen) return;
+        ws.blown = true;
+        ws.vx = -rand(86, 125);
+        ws.vy = -rand(26, 48);
+        ws.rot = 0;
+        if (entity === walker) {
+          walker.state = 'walk';
+        }
+      }
+
+      function updateYetiAndWind(dt) {
+        if (mode !== 'card') return;
+
+        // Update wind streaks
+        for (let i = yeti.windStreaks.length - 1; i >= 0; i--) {
+          const s = yeti.windStreaks[i];
+          s.x += s.vx * dt;
+          s.y += s.vy * dt;
+          s.life -= 1.25 * dt;
+          if (s.life <= 0 || s.x < -20) yeti.windStreaks.splice(i, 1);
+        }
+
+        // Update any characters currently blown away or returning
+        const pairs = [
+          ['walker', walker, groundY + (vh > vw * 1.1 ? 10 : 7), clamp(treeCenterX + treeMaxRadius * 0.55, 24, vw - 24)],
+          ['player', playerWalker, groundY + (vh > vw * 1.1 ? 14 : 11), clamp(treeCenterX - treeMaxRadius * 0.65, 24, vw - 24)],
+          ['boxer', boxer, groundY + (vh > vw * 1.1 ? 11 : 8), clamp(treeCenterX + treeMaxRadius + 14, 24, vw - 24)]
+        ];
+        for (let i = 0; i < pairs.length; i++) {
+          const key = pairs[i][0];
+          const ent = pairs[i][1];
+          const restY = pairs[i][2];
+          const restX = pairs[i][3];
+          const ws = windState[key];
+
+          if (key === 'boxer' && !boxer.active) continue;
+
+          if (ws.blown) {
+            ent.x += ws.vx * dt;
+            ent.y += ws.vy * dt;
+            ws.vy += 42 * dt;
+            ws.rot -= 11 * dt;
+            if (ent.x < -24) {
+              ws.blown = false;
+              ws.offscreen = true;
+              ws.returnTimer = 2.6;
+            }
+          } else if (ws.offscreen && !yeti.active) {
+            ws.returnTimer -= dt;
+            if (ws.returnTimer <= 0) {
+              ws.offscreen = false;
+              ws.rot = 0;
+              ent.x = -12;
+              ent.y = restY;
+              if (key === 'walker') walker.dir = 1;
+              if (key === 'player') playerWalker.dir = 1;
+              if (key === 'boxer') {
+                boxer.x = restX;
+                boxer.y = restY;
+              }
+            }
+          }
+        }
+
+        if (!yeti.active) return;
+
+        yeti.y = groundY + (vh > vw * 1.1 ? 12 : 10);
+        yeti.targetX = Math.max(treeCenterX + 26, vw - 26);
+
+        if (yeti.phase === 'entering') {
+          yeti.stepPhase += dt * 7;
+          yeti.x -= 28 * dt;
+          if (yeti.x <= yeti.targetX) {
+            yeti.x = yeti.targetX;
+            yeti.phase = 'warning';
+            yeti.timer = 3.8; // Give player time to read alert & tap cabin
+          }
+        } else if (yeti.phase === 'warning') {
+          yeti.timer -= dt;
+          if (yeti.timer <= 0) {
+            yeti.phase = 'inhale';
+            yeti.timer = 1.05;
+            playYetiRoarSfx();
+          }
+        } else if (yeti.phase === 'inhale') {
+          yeti.timer -= dt;
+          if (yeti.timer <= 0) {
+            yeti.phase = 'blowing';
+            yeti.timer = 2.75;
+            playYetiWindSfx();
+
+            // Blow away exposed characters!
+            launchWindVictim('walker', walker);
+            if (boxer.active) launchWindVictim('boxer', boxer);
+            // Only blow away the player if they did NOT hide behind the cabin!
+            if (playerHide.state !== 'hidden') {
+              playerHide.state = 'outside';
+              launchWindVictim('player', playerWalker);
+            }
+          }
+        } else if (yeti.phase === 'blowing') {
+          yeti.timer -= dt;
+          // Continuously blow player if they are still outside
+          if (playerHide.state !== 'hidden' && !windState.player.blown && !windState.player.offscreen) {
+            launchWindVictim('player', playerWalker);
+          }
+
+          // Spawn fierce pixel blizzard wind streaks from Yeti's mouth
+          for (let k = 0; k < 3; k++) {
+            if (yeti.windStreaks.length < 75) {
+              yeti.windStreaks.push({
+                x: yeti.x - 10,
+                y: yeti.y - 20 + rand(-14, 14),
+                vx: -rand(135, 220),
+                vy: rand(-18, 18),
+                len: Math.round(rand(7, 16)),
+                life: 1,
+                color: Math.random() < 0.55 ? '#e0f7ff' : '#90e0ef'
+              });
+            }
+          }
+
+          if (yeti.timer <= 0) {
+            yeti.phase = 'leaving';
+            yetiWarning.classList.remove('visible');
+          }
+        } else if (yeti.phase === 'leaving') {
+          yeti.stepPhase += dt * 7;
+          yeti.x += 30 * dt;
+          if (yeti.x > vw + 32) {
+            yeti.active = false;
+            yeti.phase = 'idle';
+            // If player safely hid behind the cabin, step back out normally!
+            if (playerHide.state === 'hidden' || playerHide.state === 'running') {
+              playerHide.state = 'outside';
+              playerWalker.x = clamp(getCabinRect().x + getCabinRect().w + 8, 22, vw - 22);
+              playerWalker.y = groundY + (vh > vw * 1.1 ? 14 : 11);
+              playerWalker.dir = 1;
+            }
+          }
+        }
+      }
+
+      // Drawn BEFORE drawCozyCabin() when player is safely hiding behind the cabin
+      function drawPlayerBehindCabin() {
+        if (playerHide.state !== 'hidden') return;
+        const cabin = getCabinRect();
+        const px = cabin.x - 2;
+        const py = cabin.y + cabin.h;
+        // Player's beanie & eyes peeking safely from the left edge behind the cabin
+        bctx.fillStyle = '#2a9d8f';
+        bctx.fillRect(px, py - 12, 4, 2);
+        bctx.fillStyle = '#fff3d6';
+        bctx.fillRect(px, py - 11, 4, 1);
+        bctx.fillStyle = PALETTE.skin;
+        bctx.fillRect(px, py - 10, 4, 3);
+        bctx.fillStyle = '#2d1c16';
+        bctx.fillRect(px + 1, py - 9, 1, 1);
+        bctx.fillStyle = '#d62828';
+        bctx.fillRect(px + 1, py - 7, 3, 4);
+      }
+
+      function drawGiantYeti() {
+        if (!yeti.active) return;
+        const yx = Math.round(yeti.x);
+        const yy = Math.round(yeti.y);
+        const stomp = (yeti.phase === 'entering' || yeti.phase === 'leaving')
+          ? Math.round(Math.abs(Math.sin(yeti.stepPhase)) * -2)
+          : 0;
+        const puff = yeti.phase === 'inhale' ? 2 : 0;
+
+        // Heavy ground shadow
+        bctx.fillStyle = 'rgba(32, 42, 74, 0.45)';
+        bctx.fillRect(yx - 13, yy, 26, 3);
+
+        bctx.save();
+        bctx.translate(yx, yy + stomp);
+        if (yeti.phase === 'leaving') bctx.scale(-1, 1);
+
+        // Huge shaggy snowy-white & icy-blue Yeti legs
+        bctx.fillStyle = '#b8d4ee';
+        bctx.fillRect(-10, -8, 7, 8);
+        bctx.fillRect(3, -8, 7, 8);
+        bctx.fillStyle = '#eef7ff';
+        bctx.fillRect(-9, -8, 5, 7);
+        bctx.fillRect(4, -8, 5, 7);
+
+        // Massive hunched furry torso
+        bctx.fillStyle = '#cde3f7';
+        bctx.fillRect(-13 - puff, -24, 26 + puff * 2, 17);
+        bctx.fillStyle = '#f2f9ff';
+        bctx.fillRect(-11 - puff, -23, 22 + puff * 2, 15);
+        // Shaggy chest fur shadow
+        bctx.fillStyle = '#9ec5e6';
+        bctx.fillRect(-9, -12, 18, 3);
+
+        // Huge arms hanging/raised
+        const armY = yeti.phase === 'blowing' || yeti.phase === 'inhale' ? -25 : -20;
+        bctx.fillStyle = '#cde3f7';
+        bctx.fillRect(-17, armY, 5, 13);
+        bctx.fillRect(12, armY, 5, 13);
+        bctx.fillStyle = '#8ecae6';
+        bctx.fillRect(-17, armY + 11, 5, 3); // icy claws
+        bctx.fillRect(12, armY + 11, 5, 3);
+
+        // Yeti Head & Curved Icy Horns
+        bctx.fillStyle = '#eef7ff';
+        bctx.fillRect(-9, -34, 18, 11);
+        bctx.fillStyle = '#8ecae6';
+        bctx.fillRect(-11, -36, 3, 4); // left horn
+        bctx.fillRect(8, -36, 3, 4);   // right horn
+        bctx.fillStyle = '#56cfe1';
+        bctx.fillRect(-12, -37, 2, 2);
+        bctx.fillRect(10, -37, 2, 2);
+
+        // Face mask (icy blue-grey skin)
+        bctx.fillStyle = '#7ea6c8';
+        bctx.fillRect(-7, -31, 12, 7);
+        // Glowing fierce cyan eyes
+        bctx.fillStyle = '#101828';
+        bctx.fillRect(-5, -30, 3, 2);
+        bctx.fillRect(1, -30, 3, 2);
+        bctx.fillStyle = '#00f5d4';
+        bctx.fillRect(-4, -30, 1, 1);
+        bctx.fillRect(2, -30, 1, 1);
+
+        // Mouth (wide O when blowing blizzard wind, fanged roar otherwise)
+        if (yeti.phase === 'blowing') {
+          bctx.fillStyle = '#0d1b2a';
+          bctx.fillRect(-5, -27, 5, 4);
+          bctx.fillStyle = '#90e0ef';
+          bctx.fillRect(-6, -26, 2, 2);
+        } else {
+          bctx.fillStyle = '#1b1d30';
+          bctx.fillRect(-5, -26, 7, 2);
+          bctx.fillStyle = '#ffffff';
+          bctx.fillRect(-5, -26, 1, 1);
+          bctx.fillRect(1, -26, 1, 1);
+        }
+
+        bctx.restore();
+      }
+
+      function drawYetiWind() {
+        for (let i = 0; i < yeti.windStreaks.length; i++) {
+          const s = yeti.windStreaks[i];
+          bctx.globalAlpha = clamp(s.life * 0.85, 0, 0.85);
+          bctx.fillStyle = s.color;
+          bctx.fillRect(Math.round(s.x), Math.round(s.y), s.len, 2);
+        }
+        bctx.globalAlpha = 1;
       }
 
       /* =========================================================
@@ -4370,31 +4844,37 @@
         if (mode !== 'card') return;
 
         // 1) casitunhun's name tag
-        const headOffset = walker.state === 'fallen' ? 11 : 17.5;
-        const angryShakeX = walker.state === 'angry' ? Math.sin(ambientTime * 42) * 2.2 : 0;
-        const bobY = walker.state === 'walk' ? Math.sin(walker.stepPhase * 2) * 1.1 : 0;
-        drawSingleNameTag(
-          'casitunhun',
-          bufToCssX(walker.x) + angryShakeX,
-          bufToCssY(walker.y - headOffset) + bobY,
-          walker.state === 'angry' ? '#ff6b6b' : '#ffd166',
-          walker.state === 'angry' ? '#ffd6d6' : '#fff3d6'
-        );
+        if (!windState.walker.offscreen) {
+          const headOffset = walker.state === 'fallen' ? 11 : 17.5;
+          const angryShakeX = walker.state === 'angry' ? Math.sin(ambientTime * 42) * 2.2 : 0;
+          const bobY = walker.state === 'walk' ? Math.sin(walker.stepPhase * 2) * 1.1 : 0;
+          drawSingleNameTag(
+            'casitunhun',
+            bufToCssX(walker.x) + angryShakeX,
+            bufToCssY(walker.y - headOffset) + bobY,
+            walker.state === 'angry' ? '#ff6b6b' : '#ffd166',
+            walker.state === 'angry' ? '#ffd6d6' : '#fff3d6'
+          );
+        }
 
         // 2) Visitor's own character name tag
-        if (visitorName) {
+        if (visitorName && !windState.player.offscreen) {
           const pBobY = playerWalker.state === 'walk' ? Math.sin(playerWalker.stepPhase * 2) * 1.1 : 0;
+          const tagX = playerHide.state === 'hidden' ? bufToCssX(getCabinRect().x) : bufToCssX(playerWalker.x);
+          const tagY = playerHide.state === 'hidden'
+            ? bufToCssY(getCabinRect().y + getCabinRect().h - 15)
+            : bufToCssY(playerWalker.y - 17.5) + pBobY;
           drawSingleNameTag(
             visitorName,
-            bufToCssX(playerWalker.x),
-            bufToCssY(playerWalker.y - 17.5) + pBobY,
+            tagX,
+            tagY,
             '#64dfdf',
             '#e8ffff'
           );
         }
 
         // 2.5) Boxing Champion name tag
-        if (boxer.active) {
+        if (boxer.active && !windState.boxer.offscreen) {
           const bBobY = Math.sin(boxer.bobPhase) > 0.2 ? -1.5 : 0;
           drawSingleNameTag(
             'Nhà vô địch đấm bốc',
@@ -4402,6 +4882,17 @@
             bufToCssY(boxer.y - 19) + bBobY,
             '#ff595e',
             '#ffe5ec'
+          );
+        }
+
+        // 2.8) Giant Yeti name tag
+        if (yeti.active) {
+          drawSingleNameTag(
+            'Khổng lồ Yeti',
+            bufToCssX(yeti.x),
+            bufToCssY(yeti.y - 40),
+            '#90e0ef',
+            '#e0faff'
           );
         }
 
@@ -4508,6 +4999,7 @@
           updateThief(dt);
           updateWalker(dt);
           updatePlayerWalker(dt);
+          updateYetiAndWind(dt);
           updateTreeShakeAndEasterEgg(dt);
 
           // Progressive reveal of pixel banner, personalized greeting & signature
@@ -4538,6 +5030,7 @@
         // Sneaky thief peeking out sideways behind cabin right edge
         if (mode === 'card') {
           drawThiefBehindCabin();
+          drawPlayerBehindCabin();
         }
         drawCozyCabin();
         if (mode === 'card') {
@@ -4553,6 +5046,8 @@
           drawFallenSanta();
           drawWalker();
           drawPlayerWalker();
+          drawGiantYeti();
+          drawYetiWind();
           drawMerryChristmasBanner();
         }
 
@@ -5203,6 +5698,7 @@
          ========================================================= */
       const bx = {
         open: false,
+        pendingYeti: false,
         rafId: null,
         lastTs: 0,
         round: 1,
@@ -5312,6 +5808,7 @@
       function openBoxingMinigame() {
         if (bx.open) return;
         bx.open = true;
+        bx.pendingYeti = false;
         bx.hasActed = false;
         bxHint.style.opacity = '1';
         bxCanvas.width = bx.W;
@@ -5328,6 +5825,10 @@
         if (bx.rafId) {
           window.cancelAnimationFrame(bx.rafId);
           bx.rafId = null;
+        }
+        if (bx.pendingYeti) {
+          bx.pendingYeti = false;
+          spawnGiantYeti();
         }
       }
 
@@ -5413,6 +5914,7 @@
                 spawnBxSparks(bx.W / 2, 172, '#ff4d6d', 12);
                 if (bx.player.hp <= 0) {
                   bx.phase = 'between';
+                  bx.pendingYeti = true;
                   setBxOverlay(
                     true,
                     'Cậu bị hạ gục rồi!',
@@ -5471,6 +5973,7 @@
           bx.player.knockY += 92 * dt;
           if (bx.phaseTimer >= 1.75) {
             bx.phase = 'gameover';
+            bx.pendingYeti = true;
             setBxOverlay(
               true,
               'BÙM!!! THUA RỒI 😂',
@@ -5811,13 +6314,22 @@
       }
 
       function isPointOnBoxer(clientX, clientY) {
-        if (mode !== 'card' || !boxer.active) return false;
+        if (mode !== 'card' || !boxer.active || windState.boxer.blown || windState.boxer.offscreen) return false;
         const rect = canvas.getBoundingClientRect();
         const x = clientX - rect.left;
         const y = clientY - rect.top;
         const bxPos = bufToCssX(boxer.x);
         const byPos = bufToCssY(boxer.y - 8);
         return Math.abs(x - bxPos) <= 36 && Math.abs(y - byPos) <= 44;
+      }
+
+      function isPointOnCabin(clientX, clientY) {
+        if (mode !== 'card') return false;
+        const rect = canvas.getBoundingClientRect();
+        const bxPos = ((clientX - rect.left) / cssW) * vw;
+        const byPos = ((clientY - rect.top) / cssH) * vh;
+        const c = getCabinRect();
+        return bxPos >= c.x - 4 && bxPos <= c.x + c.w + 4 && byPos >= c.y - c.roofH - 3 && byPos <= c.y + c.h + 4;
       }
 
       function isPointOnTree(clientX, clientY) {
@@ -5834,6 +6346,11 @@
       canvas.addEventListener('pointerdown', function (e) {
         if (mode !== 'card') return;
         if (thiefModal.classList.contains('open') || mg.open || bx.open) return;
+
+        if (yeti.active && playerHide.state === 'outside' && isPointOnCabin(e.clientX, e.clientY)) {
+          startPlayerHideBehindCabin();
+          return;
+        }
 
         if (isPointOnSanta(e.clientX, e.clientY)) {
           triggerSantaFall();
@@ -5858,6 +6375,7 @@
           return;
         }
         const hover =
+          (yeti.active && playerHide.state === 'outside' && isPointOnCabin(e.clientX, e.clientY)) ||
           isPointOnSanta(e.clientX, e.clientY) ||
           isPointOnBigGift(e.clientX, e.clientY) ||
           isPointOnBoxer(e.clientX, e.clientY) ||
@@ -5908,6 +6426,17 @@
         bigGift.state = 'none';
         bigGift.burstParticles = [];
         boxer.active = false;
+        yeti.active = false;
+        yeti.phase = 'idle';
+        yeti.windStreaks = [];
+        yetiWarning.classList.remove('visible');
+        playerHide.state = 'outside';
+        ['walker', 'player', 'boxer'].forEach(function (k) {
+          windState[k].blown = false;
+          windState[k].offscreen = false;
+          windState[k].rot = 0;
+          windState[k].returnTimer = 0;
+        });
 
         thief.state = 'initialWait';
         thief.peekAmount = 0;
